@@ -5,7 +5,14 @@ __pycache__/
 
 Odl-version/
 rqexp.zip
-
+rqexp/data/
+rqexp/tools/
+rqexp/models/
+rqexp/runs/
+rqexp/cache/
+rqexp/annotations/
+rqexp/results/pilot/17/
+rqexp/results/
 # C extensions
 *.so
 

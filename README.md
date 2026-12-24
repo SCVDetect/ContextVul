@@ -10,17 +10,22 @@ Run the 60-function integration pilot before any full experiment. The pilot take
 Use a fresh directory to protect earlier results. The ZIP already contains the rqexp directory. Example setup for a Linux shell with Python 3.10, Java 21, curl, unzip and sha256sum available on PATH follows. Use an ordinary user account. Keep temporary files, corpus and caches on local Linux storage. The sources are parsed as data. The package does not compile or execute downloaded functions.
 
 ```bash
-mkdir -p ~/ContextVul-study
-cd ~/ContextVul-study
-unzip ~/Downloads/rqexp.zip
-cd rqexp
+
+python3.10 -m venv .venv
 python3.10 -m venv .venv
 source .venv/bin/activate
+cd rqexp
+
+
 python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
 java -version
 python -c 'import torch; print(torch.__version__, torch.cuda.is_available())'
 ```
+<!-- openjdk version "21.0.13.1" 2026-11-17
+OpenJDK Runtime Environment (build 21.0.13.1+2-1-22.04.1-Ubuntu)
+OpenJDK 64-Bit Server VM (build 21.0.13.1+2-1-22.04.1-Ubuntu, mixed mode, sharing) -->
+
 
 If your previous project still exports a Java 17 JAVA_HOME, replace it with Java 21 and put its bin directory first on PATH. On Ubuntu x86-64 with OpenJDK 21 installed, for example:
 
@@ -36,14 +41,14 @@ You may copy the previous data/processed/devign, reveal and primevul folders int
 ## Start here
 
 ```bash
-python test_model.py
-python test_pipeline.py
-python test_routes.py
-python test_stats.py
-python test_offline.py
-python replicate.py all pilot
-python verify_evidence.py pilot
-python summarize.py pilot
+python3 -B test_model.py
+python3 -B test_pipeline.py
+python3 -B test_routes.py
+python3 -B test_stats.py
+python3 -B test_offline.py
+python3 -B replicate.py all pilot
+python3 -B verify_evidence.py pilot
+python3 -B summarize.py pilot
 ```
 
 The final command downloads missing data and tools, builds a training-only pilot, computes graphs and descriptions, assembles files, trains for one epoch and executes RQ1 through RQ4. It uses CUDA when available. Specify --device cpu if necessary. The pilot uses 60 rows, 8 mock test functions, one repeat, a 4-token generation cap and a 192-token total context budget for TinyLlama. The full experiments use a maximum of 96 generated tokens with the checkpoint context limit. The pilot is deliberately small. A selected policy can be infeasible, and the script records that outcome without substituting a favorable policy.
@@ -51,12 +56,12 @@ The final command downloads missing data and tools, builds a training-only pilot
 To run the same pilot progressively, use these commands INSTEAD of all. Choose an unused seed/output location if repeating training. Existing run folders and fresh measurements are protected.
 
 ```bash
-python replicate.py prepare pilot
-python replicate.py train pilot
-python replicate.py rq1 pilot
-python replicate.py rq2 pilot
-python replicate.py rq3 pilot
-python replicate.py rq4 pilot
+python3 -B replicate.py prepare pilot
+python3 -B replicate.py train pilot
+python3 -B replicate.py rq1 pilot
+python3 -B replicate.py rq2 pilot
+python3 -B replicate.py rq3 pilot
+python3 -B replicate.py rq4 pilot
 ```
 
 Inspect results/pilot/17/rq2/fresh/clocks.csv and paired.csv. Check results/pilot/17/rq4/fresh as well. If a timed process was interrupted, preserve its incomplete fresh directory under another name and repeat only the affected question. Completed timed studies have a COMPLETE marker. If preparation was interrupted, repeat prepare. The cache revalidates groups and descriptions. A failed training run requires a clean output directory. Commands with --skip-fresh create only offline evidence. For RQ4 this skips the central measurement.
@@ -66,12 +71,12 @@ Inspect results/pilot/17/rq2/fresh/clocks.csv and paired.csv. Check results/pilo
 Read STUDY.md and freeze the protocol first. These commands illustrate Devign using the default seed 17. Substitute reveal or primevul as needed. Prepare once, then train once per seed. The full primary run uses a packing capacity of 32 functions per Joern process and five repeats. The RQ4 default covers capacities 1, 8 and 32 with cold and warm graphs. A fresh process per graph can be extremely expensive. Use a short trial for planning before committing the full matrix. Explicit --batches 8 32 narrows RQ4 and must be documented. Capacity controls Joern packing, not GPU minibatching.
 
 ```bash
-python replicate.py prepare devign --batch 32
-python replicate.py train devign --seed 17 --epochs 3
-python replicate.py rq1 devign --seed 17
-python replicate.py rq2 devign --seed 17 --batch 32 --repeats 5
-python replicate.py rq3 devign --seed 17
-python replicate.py rq4 devign --seed 17 --batches 1 8 32 --repeats 5
+python3 -B replicate.py prepare devign --batch 32
+python3 -B replicate.py train devign --seed 17 --epochs 3
+python3 -B replicate.py rq1 devign --seed 17
+python3 -B replicate.py rq2 devign --seed 17 --batch 32 --repeats 5   # here we are
+python3 -B replicate.py rq3 devign --seed 17
+python3 -B replicate.py rq4 devign --seed 17 --batches 1 8 32 --repeats 5
 ```
 
 To finish independent replicates after the seed-17 commands above:
@@ -79,25 +84,25 @@ To finish independent replicates after the seed-17 commands above:
 ```bash
 set -e
 for seed in 23 37 41 53; do
-  python replicate.py train devign --seed "$seed"
+  python3 -B replicate.py train devign --seed "$seed"
   for q in rq1 rq2 rq3 rq4; do
-    python replicate.py "$q" devign --seed "$seed"
+    python3 -B replicate.py "$q" devign --seed "$seed"
   done
 done
-python replicate.py aggregate devign
+python3 -B replicate.py aggregate devign
 ```
 
 Frozen transfer after preparing ReVeal:
 
 ```bash
-python replicate.py prepare reveal
-python replicate.py transfer devign --target reveal --seed 17
+python3 -B replicate.py prepare reveal
+python3 -B replicate.py transfer devign --target reveal --seed 17
 ```
 
 Repeat transfer for each seed. The source checkpoint, calibration, source policy splits, price, cost scale and thresholds are retained. The source regression trees are reconstructed deterministically. Compare with separately trained target runs restricted to the same retained IDs. Transfer produces replay predictions and metrics. It does not measure new target wall times. For optional near-duplicate flagging run the following separately on a machine with enough RAM for the in-memory five-gram index:
 
 ```bash
-python audit.py data/processed/devign/corpus.jsonl runs/devign/17/assignment.csv near_devign.csv
+python3 -B audit.py data/processed/devign/corpus.jsonl runs/devign/17/assignment.csv near_devign.csv
 ```
 
 ## Where evidence goes
@@ -135,7 +140,7 @@ This build was tested with Python 3.10.22, Java 21 and the x86-64 Joern distribu
 export OMP_NUM_THREADS=4
 export MKL_NUM_THREADS=4
 export JAVA_TOOL_OPTIONS="-XX:ActiveProcessorCount=2 -Xmx800m"
-python replicate.py all pilot --device cpu
+python3 -B replicate.py all pilot --device cpu
 ```
 
 On an RTX 4090, use --device cuda and choose a Java heap suitable for the largest batch. The CPU limits above are a tested small-run workaround. They are not recommended defaults for a full benchmark.
